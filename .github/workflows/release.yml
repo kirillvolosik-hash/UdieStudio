@@ -1,0 +1,127 @@
+# Выпуск новой версии «Udie Studio»: GitHub сам собирает программу для Мака (Apple Silicon),
+# проверяет её целиком (трек и видео → эдит → плавность → ролик) и обновление, и выкладывает в Releases.
+# Программы у друзей видят новую версию и обновляются сами.
+#
+# Как выпустить: поднять "version" в package.json (и написать раздел в CHANGELOG.md),
+# закоммитить и отправить в main. Если выпуска с такой версией ещё нет — он соберётся здесь.
+# Можно и вручную: Actions → «Выпуск» → Run workflow.
+name: Выпуск
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Новая ли версия: выпуск v<version из package.json> ещё не существует
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p 'require("./package.json").version')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "Выпуск v$V уже есть — собирать нечего"; echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Новая версия v$V"; echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  mac:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Браузер для рендера
+        run: node scripts/fetch-chrome.mjs
+      - name: Сборка
+        run: |
+          npm run build
+          npx electron-builder --mac --publish never
+          ls -la release
+
+      - name: Проверка программы на месте
+        run: |
+          A="release/mac-arm64/Udie Studio.app/Contents"
+          U="$A/Resources/app.asar.unpacked/node_modules"
+          for f in "$U/@remotion/compositor-darwin-arm64/ffmpeg" "$U/@remotion/compositor-darwin-arm64/ffprobe" \
+                   "$A/Resources/ui/models/opencv.js" "$A/Resources/ui/mediapipe-wasm/vision_wasm_internal.wasm" \
+                   "$A/Resources/remotion-bundle/index.html"; do
+            test -f "$f" || { echo "НЕТ: $f"; exit 1; }
+          done
+          find "$A/Resources/chrome" -name 'chrome-headless-shell' | grep -q . || { echo "НЕТ браузера"; exit 1; }
+          codesign -dv "release/mac-arm64/Udie Studio.app" 2>&1 | head -5
+
+      - name: Проверка целиком (трек и видео → эдит → ролик)
+        env:
+          E2E_SHOTS: ${{ runner.temp }}/shots
+        run: |
+          npm i --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0
+          export PW_MODULE="$RUNNER_TEMP/pw/node_modules/playwright-core"
+          # копия вне папки проекта: иначе программа найдёт библиотеки из node_modules проекта, а у друзей их нет
+          cp -R "release/mac-arm64/Udie Studio.app" "$RUNNER_TEMP/Udie Studio.app"
+          node test/e2e.cjs "$RUNNER_TEMP/Udie Studio.app/Contents/MacOS/UdieStudio"
+
+      - name: Проверка обновления (качает, проверяет, подменяет себя)
+        run: test/mac-update.sh "release/mac-arm64/Udie Studio.app" "$(ls release/*-arm64-mac.zip)"
+
+      - name: Журнал программы
+        if: always()
+        run: tail -80 "$HOME/Library/Application Support/Udie Studio/app.log" 2>/dev/null | grep -v -i "memory" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-mac
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+            release/latest-mac.yml
+          if-no-files-found: error
+
+  publish:
+    needs: [check, mac]
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: out
+      - name: Выложить выпуск
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.check.outputs.version }}
+        run: |
+          ls -la out
+          NOTES=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+          [ -n "$NOTES" ] || NOTES="Новая версия Udie Studio."
+          gh release create "v$V" out/* --target "$GITHUB_SHA" --title "Udie Studio $V" --notes "$NOTES" --latest

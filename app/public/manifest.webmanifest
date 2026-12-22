@@ -1,0 +1,9 @@
+{
+  "name": "Udie Studio — KIRXSHA",
+  "short_name": "Udie",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090a",
+  "theme_color": "#09090a",
+  "icons": [{ "src": "/app-icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }]
+}

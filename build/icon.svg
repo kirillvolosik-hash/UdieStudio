@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#1d1d22"/><stop offset="1" stop-color="#060607"/>
+  </linearGradient>
+  <radialGradient id="flare" cx="0.72" cy="0.2" r="0.6">
+    <stop offset="0" stop-color="#ff9a5a" stop-opacity="0.55"/><stop offset="0.45" stop-color="#ff3d2e" stop-opacity="0.18"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#d6d6dc"/><stop offset="1" stop-color="#9a9aa3"/>
+  </linearGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="table" tableValues="0 0.16"/></feComponentTransfer>
+  </filter>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <clipPath id="box"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  <clipPath id="s1"><rect x="0" y="0" width="1024" height="600"/></clipPath>
+  <clipPath id="s2"><rect x="0" y="600" width="1024" height="28"/></clipPath>
+  <clipPath id="s3"><rect x="0" y="628" width="1024" height="400"/></clipPath>
+  <path id="U" d="M372 300 V548 A140 140 0 0 0 652 548 V300" fill="none" stroke-width="104"/>
+</defs>
+<g clip-path="url(#box)">
+  <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" fill="url(#flare)"/>
+  <!-- полосы плёнки -->
+  <rect x="100" y="186" width="824" height="6" fill="#fff" opacity="0.06"/>
+  <rect x="100" y="842" width="824" height="4" fill="#fff" opacity="0.06"/>
+  <g style="mix-blend-mode:screen">
+    <use href="#U" stroke="#ff2a3d" transform="translate(-16,4)" opacity="0.85"/>
+    <use href="#U" stroke="#20d7ff" transform="translate(16,-4)" opacity="0.85"/>
+  </g>
+  <g filter="url(#glow)">
+    <g clip-path="url(#s1)"><use href="#U" stroke="url(#chrome)"/></g>
+    <g clip-path="url(#s2)"><use href="#U" stroke="url(#chrome)" transform="translate(34,0)"/></g>
+    <g clip-path="url(#s3)"><use href="#U" stroke="url(#chrome)" transform="translate(-8,0)"/></g>
+  </g>
+  <!-- искры -->
+  <path d="M742 236 l10 -38 l10 38 l38 10 l-38 10 l-10 38 l-10 -38 l-38 -10 Z" fill="#fff" opacity="0.9"/>
+  <path d="M276 760 l6 -22 l6 22 l22 6 l-22 6 l-6 22 l-6 -22 l-22 -6 Z" fill="#fff" opacity="0.7"/>
+  <rect x="100" y="100" width="824" height="824" filter="url(#grain)"/>
+</g>
+<rect x="101.5" y="101.5" width="821" height="821" rx="185" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>
+</svg>
