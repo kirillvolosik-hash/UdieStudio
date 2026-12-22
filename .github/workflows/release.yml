@@ -62,7 +62,7 @@ jobs:
 
       - name: Проверка программы на месте
         run: |
-          A="release/mac-arm64/Udie Studio.app/Contents"
+          A="release/mac-arm64/UdieStudio.app/Contents"
           U="$A/Resources/app.asar.unpacked/node_modules"
           for f in "$U/@remotion/compositor-darwin-arm64/ffmpeg" "$U/@remotion/compositor-darwin-arm64/ffprobe" \
                    "$A/Resources/ui/models/opencv.js" "$A/Resources/ui/mediapipe-wasm/vision_wasm_internal.wasm" \
@@ -70,7 +70,7 @@ jobs:
             test -f "$f" || { echo "НЕТ: $f"; exit 1; }
           done
           find "$A/Resources/chrome" -name 'chrome-headless-shell' | grep -q . || { echo "НЕТ браузера"; exit 1; }
-          codesign -dv "release/mac-arm64/Udie Studio.app" 2>&1 | head -5
+          codesign -dv "release/mac-arm64/UdieStudio.app" 2>&1 | head -5
 
       - name: Проверка целиком (трек и видео → эдит → ролик)
         env:
@@ -79,11 +79,11 @@ jobs:
           npm i --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0
           export PW_MODULE="$RUNNER_TEMP/pw/node_modules/playwright-core"
           # копия вне папки проекта: иначе программа найдёт библиотеки из node_modules проекта, а у друзей их нет
-          cp -R "release/mac-arm64/Udie Studio.app" "$RUNNER_TEMP/Udie Studio.app"
-          node test/e2e.cjs "$RUNNER_TEMP/Udie Studio.app/Contents/MacOS/UdieStudio"
+          cp -R "release/mac-arm64/UdieStudio.app" "$RUNNER_TEMP/UdieStudio.app"
+          node test/e2e.cjs "$RUNNER_TEMP/UdieStudio.app/Contents/MacOS/UdieStudio"
 
       - name: Проверка обновления (качает, проверяет, подменяет себя)
-        run: test/mac-update.sh "release/mac-arm64/Udie Studio.app" "$(ls release/*-arm64-mac.zip)"
+        run: test/mac-update.sh "release/mac-arm64/UdieStudio.app" "$(ls release/*-arm64-mac.zip)"
 
       - name: Журнал программы
         if: always()

@@ -1,7 +1,7 @@
 // Обновление на Маке без подписи Apple. Обычный механизм (Squirrel.Mac в electron-updater) ставит
 // только подписанные платной подписью версии — поэтому делаем сами:
 // latest-mac.yml из выпуска на GitHub → zip новой версии → проверка sha512 → распаковка (ditto) →
-// после выхода из программы маленький скрипт подменяет «Udie Studio.app» и открывает новую.
+// после выхода из программы маленький скрипт подменяет «UdieStudio.app» и открывает новую.
 // Скачанное самой программой Мак не помечает «из интернета», поэтому новая версия открывается без вопросов.
 import { app, net } from "electron";
 import { spawn, execFile } from "node:child_process";
@@ -28,7 +28,7 @@ const parseYml = (t) => {
   return { version, files };
 };
 
-// .app, из которого запущена программа: …/Udie Studio.app/Contents/MacOS/UdieStudio
+// .app, из которого запущена программа: …/UdieStudio.app/Contents/MacOS/UdieStudio
 export const appBundle = () => path.resolve(path.dirname(process.execPath), "..", "..");
 
 // Можно ли подменять программу на месте. Нельзя — объясняем, что сделать.
